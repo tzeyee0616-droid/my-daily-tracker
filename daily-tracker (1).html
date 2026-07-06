@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="生活记录">
+<title>生活记录</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; background:#EEF2ED; }
+  body {
+    --bg: #EEF2ED;
+    --surface: #FFFFFF;
+    --ink: #1F2A24;
+    --ink-soft: #5B6660;
+    --accent: #3F6E5B;
+    --accent-soft: #E4EDE8;
+    --alert: #B5533C;
+    --alert-soft: #F6E4DF;
+    --line: #DCE3DA;
+
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: var(--ink);
+  }
+  #app {
+    max-width: 460px;
+    margin: 0 auto;
+    min-height: 100vh;
+    position: relative;
+    padding-bottom: 84px;
+  }
+
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+  h1, h2, h3 { font-family: 'Fraunces', serif; margin: 0; }
+
+  .topbar {
+    padding: 22px 20px 14px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .topbar h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .topbar .date { font-size: 12px; color: var(--ink-soft); font-family: 'IBM Plex Mono', monospace; }
+
+  .screen { display: none; padding: 18px 18px 8px; animation: fade .18s ease; }
+  .screen.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: translateY(0);} }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card-label .tag { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+  .big-number { font-family: 'Fraunces', serif; font-size: 34px; font-weight: 600; line-height: 1; }
+  .big-number .unit { font-size: 14px; font-family: 'Inter'; color: var(--ink-soft); font-weight: 500; margin-left: 4px;}
+  .subrow { display:flex; justify-content: space-between; align-items:center; margin-top: 6px; font-size: 13px; color: var(--ink-soft); }
+
+  .bar-track { height: 8px; background: var(--accent-soft); border-radius: 6px; margin-top: 10px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 6px; transition: width .3s ease; }
+  .bar-fill.over { background: var(--alert); }
+
+  button { font-family: 'Inter', sans-serif; cursor: pointer; border: none; }
+  .btn-primary { background: var(--accent); color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; width: 100%; }
+  .btn-primary:disabled { opacity: 0.5; }
+  .btn-ghost { background: var(--accent-soft); color: var(--accent); padding: 9px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-chip { background: var(--surface); border: 1px solid var(--line); padding: 8px 12px; border-radius: 20px; font-size: 13px; font-weight: 500; color: var(--ink); }
+  .btn-chip.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  input[type=text], input[type=number], textarea, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    color: var(--ink);
+    margin-top: 6px;
+  }
+  textarea { resize: vertical; min-height: 50px; }
+  label.field { display:block; font-size: 12px; color: var(--ink-soft); margin-top: 12px; font-weight: 500; }
+  label.field:first-child { margin-top: 0; }
+
+  .entry-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .entry-row:last-child { border-bottom: none; }
+  .entry-row .desc { flex: 1; padding-right: 10px; }
+  .entry-row .time { font-size: 11px; color: var(--ink-soft); display:block; margin-top: 2px; }
+  .entry-row .cal { font-family: 'IBM Plex Mono', monospace; font-weight: 500; white-space: nowrap; }
+  .entry-row .del { color: var(--alert); background:none; font-size: 12px; margin-left: 8px; padding: 4px; }
+
+  .calc-preview { font-size: 13px; color: var(--ink-soft); background: var(--accent-soft); padding: 8px 10px; border-radius: 8px; margin-top: 8px; }
+  .calc-preview b { color: var(--ink); font-family: 'IBM Plex Mono', monospace; }
+
+  .empty-state { text-align: center; padding: 30px 10px; color: var(--ink-soft); font-size: 13px; }
+  .empty-state .icon { font-size: 26px; margin-bottom: 8px; }
+
+  .photo-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-top: 8px; }
+  .photo-thumb { flex: 0 0 auto; text-align: center; }
+  .photo-thumb img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  .photo-thumb .d { font-size: 10px; color: var(--ink-soft); margin-top: 4px; font-family: 'IBM Plex Mono', monospace; }
+  .compare-wrap { display: flex; gap: 10px; margin-top: 10px; }
+  .compare-col { flex: 1; text-align: center; }
+  .compare-col img { width: 100%; border-radius: 10px; border: 1px solid var(--line); aspect-ratio: 3/4; object-fit: cover; }
+
+  .camera-btn { display: flex; align-items:center; justify-content:center; gap: 8px; border: 1.5px dashed var(--accent); border-radius: 12px; padding: 18px; color: var(--accent); font-weight: 600; font-size: 14px; background: var(--accent-soft); margin-top: 0; cursor:pointer; }
+  input[type=file] { display: none; }
+
+  .nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 460px;
+    background: var(--surface); border-top: 1px solid var(--line);
+    display: flex; padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+    z-index: 10;
+  }
+  .nav button { flex: 1; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; color: var(--ink-soft); font-size: 10px; font-weight: 600; border-radius: 10px; }
+  .nav button.active { color: var(--accent); }
+  .nav svg { width: 20px; height: 20px; }
+
+  .toast {
+    position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 20px;
+    font-size: 13px; opacity: 0; transition: all .25s ease; z-index: 20; pointer-events: none;
+    max-width: 90%; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .divider-label { font-size: 11px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.06em; margin: 18px 0 8px; display:flex; align-items:center; gap:8px; }
+  .divider-label::after { content:''; flex:1; height:1px; background: var(--line); }
+
+  .settings-row { display:flex; justify-content: space-between; align-items:center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .settings-row:last-child{ border-bottom:none; }
+  .settings-row .lbl { font-size: 14px; }
+  .settings-row .sub { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+  .settings-row input { width: 90px; text-align: right; margin-top:0; }
+  #backupArea { width:100%; min-height: 90px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <h1 id="topbarTitle">今天</h1>
+    <span class="date mono" id="topbarDate"></span>
+  </div>
+
+  <div class="screen active" data-screen="today" id="screen-today"></div>
+  <div class="screen" data-screen="gum" id="screen-gum"></div>
+  <div class="screen" data-screen="exercise" id="screen-exercise"></div>
+  <div class="screen" data-screen="food" id="screen-food"></div>
+  <div class="screen" data-screen="settings" id="screen-settings"></div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="nav">
+    <button data-nav="today" class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      今天
+    </button>
+    <button data-nav="gum">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3c-3 0-5 2-5 5 0 3 1 4 1 7 0 2 1 3 2 3s1.5-2 2-2 1 2 2 2 2-1 2-3c0-3 1-4 1-7 0-3-2-5-5-5z"/></svg>
+      牙龈
+    </button>
+    <button data-nav="exercise">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 7v10M18 7v10M3 12h1M20 12h1M6 12h12"/></svg>
+      运动
+    </button>
+    <button data-nav="food">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3v7a3 3 0 006 0V3M6 3v18M18 3c-2 0-3 2-3 5s1 4 3 4v9"/></svg>
+      饮食
+    </button>
+    <button data-nav="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.6 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1h.1a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+      设置
+    </button>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  function todayStr(d){
+    const dt = d || new Date();
+    const y = dt.getFullYear(), m = String(dt.getMonth()+1).padStart(2,'0'), day = String(dt.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  }
+  function fmtDate(dateStr){ const [y,m,d] = dateStr.split('-'); return `${m}月${d}日`; }
+  function nowTime(){ const d = new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+  function uid(){ return Math.random().toString(36).slice(2,9); }
+  function escapeHtml(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._h);
+    toast._h = setTimeout(()=> t.classList.remove('show'), 2200);
+  }
+
+  // ---------- storage (plain localStorage, works standalone in Safari) ----------
+  const PREFIX = 'dt_';
+  function safeGet(key){ try { return localStorage.getItem(PREFIX+key); } catch(e){ return null; } }
+  function safeSet(key, value){ try { localStorage.setItem(PREFIX+key, value); return true; } catch(e){ console.error(e); toast('保存失败，存储空间可能满了'); return false; } }
+  function safeRemove(key){ try { localStorage.removeItem(PREFIX+key); } catch(e){} }
+
+  function defaultSettings(){ return { calorieBudget: 1800, waterGoalMl: 2000, weightKg: 55, hairWashIntervalDays: 2 }; }
+  function getSettings(){
+    const raw = safeGet('settings');
+    if(!raw) return defaultSettings();
+    try { return Object.assign(defaultSettings(), JSON.parse(raw)); } catch(e){ return defaultSettings(); }
+  }
+  function saveSettings(s){ safeSet('settings', JSON.stringify(s)); }
+
+  function defaultDay(){ return { food: [], exercise: [], waterMl: 0, waterLogs: [] }; }
+  function getDay(dateStr){
+    const raw = safeGet('day:'+dateStr);
+    if(!raw) return defaultDay();
+    try { return Object.assign(defaultDay(), JSON.parse(raw)); } catch(e){ return defaultDay(); }
+  }
+  function saveDay(dateStr, data){ safeSet('day:'+dateStr, JSON.stringify(data)); }
+
+  function getHairLast(){ return safeGet('hairwash-last'); }
+  function setHairLast(dateStr){ safeSet('hairwash-last', dateStr); }
+
+  function getGumIndex(){
+    const raw = safeGet('gum-index');
+    if(!raw) return [];
+    try { return JSON.parse(raw); } catch(e){ return []; }
+  }
+  function getGumPhoto(dateStr){
+    const raw = safeGet('gum-photo:'+dateStr);
+    if(!raw) return null;
+    try { return JSON.parse(raw); } catch(e){ return null; }
+  }
+  function saveGumPhoto(dateStr, obj){
+    const ok = safeSet('gum-photo:'+dateStr, JSON.stringify(obj));
+    if(!ok) return false;
+    let idx = getGumIndex();
+    if(!idx.includes(dateStr)){ idx.push(dateStr); idx.sort(); safeSet('gum-index', JSON.stringify(idx)); }
+    return true;
+  }
+
+  // ---------- reference tables (offline, no network needed) ----------
+  const EXERCISE_TYPES = [
+    { key: 'jumprope', label: '跳绳', met: 11 },
+    { key: 'jog', label: '慢跑', met: 7 },
+    { key: 'walk', label: '快走', met: 4.3 },
+    { key: 'cycle', label: '骑车', met: 6 },
+    { key: 'aerobics', label: '健身操/操课', met: 6.5 },
+    { key: 'hiit', label: 'HIIT高强度间歇', met: 8 },
+    { key: 'swim', label: '游泳', met: 7 },
+    { key: 'weights', label: '力量训练', met: 5 },
+    { key: 'stairs', label: '爬楼梯', met: 8 },
+    { key: 'yoga', label: '瑜伽/伸展', met: 2.8 },
+    { key: 'custom', label: '其他（自定义强度）', met: null }
+  ];
+
+  const FOOD_ITEMS = [
+    { key: 'chickenrice', label: '鸡饭', cal: 600 },
+    { key: 'kwayteow', label: '炒粿条', cal: 700 },
+    { key: 'nasilemak', label: '椰浆饭（基础）', cal: 400 },
+    { key: 'friednoodle', label: '炒面/炒米粉', cal: 500 },
+    { key: 'wontonmee', label: '云吞面', cal: 450 },
+    { key: 'rojak', label: '啰惹 Rojak', cal: 350 },
+    { key: 'friedchicken', label: '炸鸡一块', cal: 250 },
+    { key: 'rice', label: '白饭一碗', cal: 200 },
+    { key: 'egg', label: '煎蛋一个', cal: 90 },
+    { key: 'roastmeat', label: '烧腊饭', cal: 550 },
+    { key: 'tehtarik', label: '拉茶', cal: 150 },
+    { key: 'milktea', label: '奶茶', cal: 220 },
+    { key: 'soymilk', label: '豆浆（无糖）', cal: 80 },
+    { key: 'bread', label: '面包一片', cal: 80 },
+    { key: 'custom', label: '其他（自定义）', cal: null }
+  ];
+
+  // ---------- router ----------
+  let currentTab = 'today';
+  const titles = { today: '今天', gum: '牙龈记录', exercise: '运动记录', food: '饮食记录', settings: '设置' };
+
+  function switchTab(tab){
+    currentTab = tab;
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === tab));
+    document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.nav === tab));
+    document.getElementById('topbarTitle').textContent = titles[tab];
+    render(tab);
+  }
+  document.querySelectorAll('.nav button').forEach(btn=> btn.addEventListener('click', ()=> switchTab(btn.dataset.nav)));
+  document.getElementById('topbarDate').textContent = fmtDate(todayStr());
+
+  function render(tab){
+    if(tab === 'today') return renderToday();
+    if(tab === 'gum') return renderGum();
+    if(tab === 'exercise') return renderExercise();
+    if(tab === 'food') return renderFood();
+    if(tab === 'settings') return renderSettings();
+  }
+
+  // ---------- TODAY ----------
+  function renderToday(){
+    const el = document.getElementById('screen-today');
+    const date = todayStr();
+    const day = getDay(date), settings = getSettings(), hairLast = getHairLast(), gumPhoto = getGumPhoto(date);
+
+    const eaten = day.food.reduce((a,f)=>a+f.cal,0);
+    const burned = day.exercise.reduce((a,x)=>a+x.cal,0);
+    const net = eaten - burned;
+    const remaining = settings.calorieBudget - net;
+    const overBudget = remaining < 0;
+    const waterPct = Math.min(100, Math.round(day.waterMl / settings.waterGoalMl * 100));
+
+    let hairDaysText = '还没记录过';
+    let hairUrgent = false;
+    if(hairLast){
+      const diff = Math.round((new Date(date) - new Date(hairLast)) / 86400000);
+      hairDaysText = diff <= 0 ? '今天洗过了' : `距上次洗头 ${diff} 天`;
+      hairUrgent = diff >= settings.hairWashIntervalDays;
+    }
+
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-label"><span class="tag"></span>热量余额</div>
+        <div class="big-number">${remaining}<span class="unit">kcal 还能吃</span></div>
+        <div class="subrow"><span>已吃 ${eaten} · 运动消耗 ${burned}</span><span>预算 ${settings.calorieBudget}</span></div>
+        <div class="bar-track"><div class="bar-fill ${overBudget?'over':''}" style="width:${Math.min(100, Math.max(0, net/settings.calorieBudget*100))}%"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span class="tag"></span>喝水进度</div>
+        <div class="big-number">${day.waterMl}<span class="unit">/ ${settings.waterGoalMl} ml</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${waterPct}%"></div></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn-chip" data-water="100">+100ml</button>
+          <button class="btn-chip" data-water="200">+200ml</button>
+          <button class="btn-chip" data-water="350">+350ml</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span class="tag" style="background:${hairUrgent?'var(--alert)':'var(--accent)'}"></span>洗头</div>
+        <div style="font-size:15px; font-weight:600;">${hairDaysText}</div>
+        <button class="btn-primary" id="hairWashBtn" style="margin-top:10px;">今天洗头了</button>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span class="tag"></span>牙龈照片</div>
+        ${gumPhoto ? `<div style="display:flex; gap:10px; align-items:center;"><img src="${gumPhoto.image}" style="width:56px;height:56px;border-radius:10px;object-fit:cover;"><div style="font-size:13px; color:var(--ink-soft);">今天已拍 ✓${gumPhoto.note ? '<br>'+escapeHtml(gumPhoto.note) : ''}</div></div>`
+        : `<button class="btn-ghost" id="goGumBtn">还没拍 · 去拍照</button>`}
+      </div>
+    `;
+
+    el.querySelectorAll('[data-water]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const add = parseInt(btn.dataset.water,10);
+        day.waterMl += add;
+        day.waterLogs.push({ time: nowTime(), ml: add });
+        saveDay(date, day);
+        toast(`已记录 +${add}ml`);
+        renderToday();
+      });
+    });
+    const hairBtn = el.querySelector('#hairWashBtn');
+    if(hairBtn) hairBtn.addEventListener('click', ()=>{ setHairLast(date); toast('已记录今天洗头'); renderToday(); });
+    const goGum = el.querySelector('#goGumBtn');
+    if(goGum) goGum.addEventListener('click', ()=> switchTab('gum'));
+  }
+
+  // ---------- GUM ----------
+  function renderGum(){
+    const el = document.getElementById('screen-gum');
+    const date = todayStr();
+    const todayPhoto = getGumPhoto(date);
+    const index = getGumIndex();
+    const dates = index.slice().reverse();
+
+    el.innerHTML = `
+      ${todayPhoto ? `
+        <div class="card">
+          <div class="card-label"><span class="tag"></span>今天 · ${fmtDate(date)}</div>
+          <img src="${todayPhoto.image}" style="width:100%; border-radius:12px; max-height:280px; object-fit:cover;">
+          <textarea id="gumNote" placeholder="记点什么，比如哪边肿、有没有出血…">${todayPhoto.note||''}</textarea>
+          <button class="btn-ghost" id="saveNoteBtn" style="margin-top:8px;">保存备注</button>
+          <label class="camera-btn" for="gumFileInput" style="margin-top:10px;">📷 重新拍一张</label>
+          <input type="file" id="gumFileInput" accept="image/*" capture="environment">
+        </div>
+      ` : `
+        <label class="camera-btn" for="gumFileInput">📷 拍摄今天的牙龈照片</label>
+        <input type="file" id="gumFileInput" accept="image/*" capture="environment">
+      `}
+
+      <div class="divider-label">对比历史</div>
+      <div class="card">
+        <div class="compare-wrap">
+          <div class="compare-col">
+            <select id="cmpA"><option value="">选日期</option>${dates.map(d=>`<option value="${d}">${fmtDate(d)}</option>`).join('')}</select>
+            <div id="cmpAImg" style="margin-top:8px;"></div>
+          </div>
+          <div class="compare-col">
+            <select id="cmpB"><option value="">选日期</option>${dates.map(d=>`<option value="${d}">${fmtDate(d)}</option>`).join('')}</select>
+            <div id="cmpBImg" style="margin-top:8px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider-label">所有照片</div>
+      ${dates.length ? `<div class="photo-strip">${dates.map(d=>`<div class="photo-thumb" data-jump="${d}"></div>`).join('')}</div>` : `<div class="empty-state"><div class="icon">🦷</div>还没有照片记录<br>每天刷完牙拍一张就能看到变化</div>`}
+    `;
+
+    el.querySelectorAll('.photo-thumb').forEach(thumbEl=>{
+      const d = thumbEl.dataset.jump;
+      const p = getGumPhoto(d);
+      if(p) thumbEl.innerHTML = `<img src="${p.image}"><div class="d">${d.slice(5)}</div>`;
+    });
+
+    const fileInput = el.querySelector('#gumFileInput');
+    if(fileInput) fileInput.addEventListener('change', (e)=> handleGumUpload(e, date));
+
+    const saveNoteBtn = el.querySelector('#saveNoteBtn');
+    if(saveNoteBtn) saveNoteBtn.addEventListener('click', ()=>{
+      const note = el.querySelector('#gumNote').value;
+      const photo = getGumPhoto(date);
+      photo.note = note;
+      saveGumPhoto(date, photo);
+      toast('备注已保存');
+    });
+
+    el.querySelector('#cmpA').addEventListener('change', (e)=>{
+      const p = e.target.value ? getGumPhoto(e.target.value) : null;
+      el.querySelector('#cmpAImg').innerHTML = p ? `<img src="${p.image}">` : '';
+    });
+    el.querySelector('#cmpB').addEventListener('change', (e)=>{
+      const p = e.target.value ? getGumPhoto(e.target.value) : null;
+      el.querySelector('#cmpBImg').innerHTML = p ? `<img src="${p.image}">` : '';
+    });
+  }
+
+  function handleGumUpload(e, date){
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev)=>{
+      const img = new Image();
+      img.onload = ()=>{
+        const maxW = 700;
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.55);
+        const ok = saveGumPhoto(date, { image: dataUrl, note: '' });
+        if(ok){ toast('照片已保存'); renderGum(); }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ---------- EXERCISE ----------
+  function renderExercise(){
+    const el = document.getElementById('screen-exercise');
+    const date = todayStr();
+    const day = getDay(date), settings = getSettings();
+    const total = day.exercise.reduce((a,x)=>a+x.cal,0);
+
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-label"><span class="tag"></span>今日运动消耗</div>
+        <div class="big-number">${total}<span class="unit">kcal</span></div>
+      </div>
+
+      <div class="card">
+        <label class="field">运动类型</label>
+        <select id="exType">${EXERCISE_TYPES.map(t=>`<option value="${t.key}">${t.label}</option>`).join('')}</select>
+        <div id="customMetWrap" style="display:none;">
+          <label class="field">强度 MET 值（不确定可填 5，中等强度）</label>
+          <input type="number" id="exCustomMet" placeholder="5" step="0.5">
+        </div>
+        <label class="field">时长（分钟）</label>
+        <input type="number" id="exMinutes" placeholder="30">
+        <label class="field">备注（可选，比如B站视频名）</label>
+        <textarea id="exNote" placeholder="例：跟练《XX燃脂操》"></textarea>
+        <div class="calc-preview" id="exPreview">选好类型和时长后，这里会显示估算消耗</div>
+        <label class="field">卡路里（会自动算，也能手动改）</label>
+        <input type="number" id="exCal" placeholder="0">
+        <button class="btn-primary" id="exAddBtn" style="margin-top:10px;">添加记录</button>
+      </div>
+
+      <div class="divider-label">今天的记录</div>
+      <div class="card" id="exList">
+        ${day.exercise.length ? day.exercise.map(x=>`
+          <div class="entry-row" data-id="${x.id}">
+            <div class="desc">${escapeHtml(x.desc)}<span class="time">${x.time}</span></div>
+            <div class="cal">-${x.cal}</div>
+            <button class="del" data-del="${x.id}">删除</button>
+          </div>`).join('') : `<div class="empty-state"><div class="icon">🏃</div>今天还没有运动记录</div>`}
+      </div>
+    `;
+
+    function updatePreview(){
+      const typeKey = el.querySelector('#exType').value;
+      const type = EXERCISE_TYPES.find(t=>t.key===typeKey);
+      const minutes = parseFloat(el.querySelector('#exMinutes').value) || 0;
+      let met = type.met;
+      if(type.key === 'custom'){
+        met = parseFloat(el.querySelector('#exCustomMet').value) || 5;
+      }
+      const cal = Math.round(met * settings.weightKg * (minutes/60));
+      el.querySelector('#exPreview').innerHTML = `按 ${settings.weightKg}kg 体重 · MET ${met} · ${minutes||0}分钟 估算 ≈ <b>${cal} kcal</b>`;
+      el.querySelector('#exCal').value = cal;
+    }
+
+    el.querySelector('#exType').addEventListener('change', (e)=>{
+      el.querySelector('#customMetWrap').style.display = e.target.value === 'custom' ? 'block' : 'none';
+      updatePreview();
+    });
+    el.querySelector('#exMinutes').addEventListener('input', updatePreview);
+    el.querySelector('#exCustomMet').addEventListener('input', updatePreview);
+
+    el.querySelector('#exAddBtn').addEventListener('click', ()=>{
+      const typeKey = el.querySelector('#exType').value;
+      const type = EXERCISE_TYPES.find(t=>t.key===typeKey);
+      const minutes = parseFloat(el.querySelector('#exMinutes').value) || 0;
+      const note = el.querySelector('#exNote').value.trim();
+      const cal = parseInt(el.querySelector('#exCal').value, 10);
+      if(!minutes || !cal){ toast('请填写时长'); return; }
+      const desc = `${type.label} ${minutes}分钟${note ? ' · '+note : ''}`;
+      day.exercise.push({ id: uid(), desc, cal, time: nowTime() });
+      saveDay(date, day);
+      toast('已添加');
+      renderExercise();
+    });
+
+    el.querySelectorAll('[data-del]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const id = btn.dataset.del;
+        day.exercise = day.exercise.filter(x=>x.id!==id);
+        saveDay(date, day);
+        renderExercise();
+      });
+    });
+  }
+
+  // ---------- FOOD ----------
+  function renderFood(){
+    const el = document.getElementById('screen-food');
+    const date = todayStr();
+    const day = getDay(date), settings = getSettings();
+    const eaten = day.food.reduce((a,f)=>a+f.cal,0);
+    const remaining = settings.calorieBudget - eaten + day.exercise.reduce((a,x)=>a+x.cal,0);
+
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-label"><span class="tag"></span>还能吃</div>
+        <div class="big-number">${remaining}<span class="unit">kcal</span></div>
+        <div class="subrow"><span>今天已吃 ${eaten}</span><span>预算 ${settings.calorieBudget}</span></div>
+      </div>
+
+      <div class="card">
+        <label class="field">食物</label>
+        <select id="foodType">${FOOD_ITEMS.map(f=>`<option value="${f.key}">${f.label}${f.cal?` (~${f.cal}kcal)`:''}</option>`).join('')}</select>
+        <div id="customFoodWrap" style="display:none;">
+          <label class="field">食物名称</label>
+          <input type="text" id="foodCustomName" placeholder="例：椰浆饭加多一份炸鸡">
+        </div>
+        <label class="field">份量倍数（1 = 一份正常份量）</label>
+        <input type="number" id="foodPortion" value="1" step="0.25">
+        <div class="calc-preview" id="foodPreview">选好食物和份量后，这里会显示估算卡路里</div>
+        <label class="field">卡路里（会自动算，也能手动改）</label>
+        <input type="number" id="foodCal" placeholder="0">
+        <button class="btn-primary" id="foodAddBtn" style="margin-top:10px;">添加记录</button>
+      </div>
+
+      <div class="divider-label">今天吃了什么</div>
+      <div class="card" id="foodList">
+        ${day.food.length ? day.food.map(f=>`
+          <div class="entry-row" data-id="${f.id}">
+            <div class="desc">${escapeHtml(f.desc)}<span class="time">${f.time}</span></div>
+            <div class="cal">${f.cal}</div>
+            <button class="del" data-del="${f.id}">删除</button>
+          </div>`).join('') : `<div class="empty-state"><div class="icon">🍚</div>今天还没有饮食记录</div>`}
+      </div>
+    `;
+
+    function updatePreview(){
+      const key = el.querySelector('#foodType').value;
+      const item = FOOD_ITEMS.find(f=>f.key===key);
+      const portion = parseFloat(el.querySelector('#foodPortion').value) || 1;
+      if(item.key === 'custom'){
+        el.querySelector('#foodPreview').textContent = '自定义食物需要自己填卡路里（可以先问Claude聊天估算再填过来）';
+        return;
+      }
+      const cal = Math.round(item.cal * portion);
+      el.querySelector('#foodPreview').innerHTML = `${item.label} × ${portion}份 ≈ <b>${cal} kcal</b>`;
+      el.querySelector('#foodCal').value = cal;
+    }
+
+    el.querySelector('#foodType').addEventListener('change', (e)=>{
+      el.querySelector('#customFoodWrap').style.display = e.target.value === 'custom' ? 'block' : 'none';
+      updatePreview();
+    });
+    el.querySelector('#foodPortion').addEventListener('input', updatePreview);
+
+    el.querySelector('#foodAddBtn').addEventListener('click', ()=>{
+      const key = el.querySelector('#foodType').value;
+      const item = FOOD_ITEMS.find(f=>f.key===key);
+      const portion = parseFloat(el.querySelector('#foodPortion').value) || 1;
+      const cal = parseInt(el.querySelector('#foodCal').value, 10);
+      let desc;
+      if(item.key === 'custom'){
+        const customName = el.querySelector('#foodCustomName').value.trim();
+        if(!customName){ toast('请填写食物名称'); return; }
+        desc = customName;
+      } else {
+        desc = `${item.label} × ${portion}份`;
+      }
+      if(!cal){ toast('请填写卡路里'); return; }
+      day.food.push({ id: uid(), desc, cal, time: nowTime() });
+      saveDay(date, day);
+      toast('已添加');
+      renderFood();
+    });
+
+    el.querySelectorAll('[data-del]').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const id = btn.dataset.del;
+        day.food = day.food.filter(f=>f.id!==id);
+        saveDay(date, day);
+        renderFood();
+      });
+    });
+  }
+
+  // ---------- SETTINGS ----------
+  function renderSettings(){
+    const el = document.getElementById('screen-settings');
+    const s = getSettings();
+    el.innerHTML = `
+      <div class="card">
+        <div class="settings-row"><div><div class="lbl">每日卡路里预算</div><div class="sub">用来算"还能吃多少"</div></div><input type="number" id="setBudget" value="${s.calorieBudget}"></div>
+        <div class="settings-row"><div><div class="lbl">每日喝水目标</div><div class="sub">单位：ml</div></div><input type="number" id="setWater" value="${s.waterGoalMl}"></div>
+        <div class="settings-row"><div><div class="lbl">体重</div><div class="sub">用于运动消耗估算，单位：kg</div></div><input type="number" id="setWeight" value="${s.weightKg}"></div>
+        <div class="settings-row"><div><div class="lbl">洗头提醒间隔</div><div class="sub">超过几天没洗头会提示</div></div><input type="number" id="setHair" value="${s.hairWashIntervalDays}"></div>
+      </div>
+      <button class="btn-primary" id="saveSettingsBtn">保存设置</button>
+
+      <div class="divider-label">数据备份</div>
+      <div class="card">
+        <div style="font-size:13px; color:var(--ink-soft); margin-bottom:8px;">数据存在这台iPhone的Safari里。建议偶尔导出备份一下，防止不小心清了浏览器数据会丢失记录（尤其是牙龈照片）。</div>
+        <button class="btn-ghost" id="exportBtn" style="width:100%;">导出备份（生成文字，自己复制保存）</button>
+        <textarea id="backupArea" style="display:none; margin-top:10px;" readonly></textarea>
+        <label class="field">导入备份（粘贴之前导出的内容）</label>
+        <textarea id="importArea" placeholder="粘贴备份文字到这里"></textarea>
+        <button class="btn-ghost" id="importBtn" style="width:100%; margin-top:8px;">导入并覆盖</button>
+      </div>
+      <div class="empty-state">所有记录只保存在这台设备本地，别人看不到</div>
+    `;
+
+    el.querySelector('#saveSettingsBtn').addEventListener('click', ()=>{
+      const newSettings = {
+        calorieBudget: parseInt(el.querySelector('#setBudget').value,10) || 1800,
+        waterGoalMl: parseInt(el.querySelector('#setWater').value,10) || 2000,
+        weightKg: parseFloat(el.querySelector('#setWeight').value) || 55,
+        hairWashIntervalDays: parseInt(el.querySelector('#setHair').value,10) || 2
+      };
+      saveSettings(newSettings);
+      toast('设置已保存');
+    });
+
+    el.querySelector('#exportBtn').addEventListener('click', ()=>{
+      const all = {};
+      for(let i=0; i<localStorage.length; i++){
+        const k = localStorage.key(i);
+        if(k.startsWith(PREFIX)) all[k] = localStorage.getItem(k);
+      }
+      const area = el.querySelector('#backupArea');
+      area.value = JSON.stringify(all);
+      area.style.display = 'block';
+      area.select();
+      toast('已生成，长按可复制保存');
+    });
+
+    el.querySelector('#importBtn').addEventListener('click', ()=>{
+      const text = el.querySelector('#importArea').value.trim();
+      if(!text){ toast('先粘贴备份内容'); return; }
+      try {
+        const all = JSON.parse(text);
+        Object.keys(all).forEach(k=> localStorage.setItem(k, all[k]));
+        toast('导入成功');
+        renderSettings();
+      } catch(e){
+        toast('导入失败，内容格式不对');
+      }
+    });
+  }
+
+  renderToday();
+})();
+</script>
+</body>
+</html>
